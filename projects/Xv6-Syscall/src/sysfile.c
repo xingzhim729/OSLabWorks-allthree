@@ -18,6 +18,7 @@
 
 // for xv6 syscall lab
 extern int readcount;
+struct spinlock rclock;
 
 // Fetch the nth word-sized system call argument as a file descriptor
 // and return both the descriptor and the corresponding struct file.
@@ -76,7 +77,10 @@ sys_read(void)
   int n;
   char *p;
 
+  acquire(&rclock);
   readcount++;
+  release(&rclock);
+
   if(argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
     return -1;
   return fileread(f, p, n);
@@ -451,5 +455,8 @@ sys_pipe(void)
 int
 sys_getreadcount(void)
 {
-  return readcount;
+  acquire(&rclock);
+  int n = readcount;
+  release(&rclock);
+  return n;
 }
